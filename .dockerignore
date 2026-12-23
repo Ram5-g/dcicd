@@ -1,0 +1,6 @@
+.git
+.idea
+.mvn
+src
+target/*.jar.original
+*.iml
