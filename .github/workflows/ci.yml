@@ -1,4 +1,4 @@
-name: Java CI and Docker
+name: CI and CD
 
 on:
   push:
@@ -46,3 +46,26 @@ jobs:
           tags: |
             lavvaram/dcicd-backend:latest
             lavvaram/dcicd-backend:${{ github.sha }}
+
+  deploy-to-aws:
+    needs: build-test-docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to AWS EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            docker pull lavvaram/dcicd-backend:latest
+            docker stop dcicd-backend-container || true
+            docker rm dcicd-backend-container || true
+            docker run -d \
+              --name dcicd-backend-container \
+              --restart unless-stopped \
+              -p 8081:8081 \
+              lavvaram/dcicd-backend:latest
+            docker image prune -f
